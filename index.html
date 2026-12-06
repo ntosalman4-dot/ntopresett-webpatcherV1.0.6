@@ -1154,6 +1154,16 @@ button:disabled{cursor:not-allowed}
 @media(max-width:440px){#setup .seg .profile-option{min-height:52px;gap:4px}#setup .seg .profile-option b{font-size:10.5px}#setup .seg .profile-ready{font-size:8px;gap:4px}}
 @media(prefers-reduced-motion:reduce){#setup .seg .profile-ready i{animation:none}}
 </style>
+<style id="nto-local-off">
+/* Local profiles: nonaktif */
+#setup .seg .profile-ready.profile-off{color:#e5576b}
+#setup .seg .profile-ready.profile-off i{background:#e5576b;box-shadow:none;animation:none;opacity:1}
+#setup .seg input:disabled+.profile-option{opacity:.6;cursor:not-allowed}
+#setup .seg input:disabled{cursor:not-allowed}
+#setup .seg label:has(input:disabled){cursor:not-allowed}
+#start:disabled{cursor:not-allowed}
+</style>
+
 
 
 <style id="nto-workspace-professional-v14">
@@ -1659,8 +1669,8 @@ body .tool-modal-panel{animation:ntoModalIn .3s cubic-bezier(.22,.7,.25,1)}
     <div id="localProfilePanel" hidden>
       <span class="label" id="localProfileLabel">Profil</span>
       <div class="seg local-profile-seg" role="radiogroup" aria-labelledby="localProfileLabel">
-        <label><input type="radio" name="localProfile" value="compressbase" checked><span class="profile-option"><b>PRO MAX+</b><small class="profile-ready"><i aria-hidden="true"></i>READY</small></span></label>
-        <label><input type="radio" name="localProfile" value="editing-news"><span class="profile-option"><b>Celyn</b><small class="profile-ready"><i aria-hidden="true"></i>READY</small></span></label>
+        <label><input type="radio" name="localProfile" value="compressbase" disabled><span class="profile-option"><b>PRO MAX+</b><small class="profile-ready profile-off"><i aria-hidden="true"></i>NONAKTIF</small></span></label>
+        <label><input type="radio" name="localProfile" value="editing-news" disabled><span class="profile-option"><b>Celyn</b><small class="profile-ready profile-off"><i aria-hidden="true"></i>NONAKTIF</small></span></label>
       </div>
     </div>
     <p class="modedesc" id="modeDesc"></p>
@@ -2190,8 +2200,9 @@ const MODES={
 };
 const getMethod=()=>document.querySelector('input[name="method"]:checked')?.value||"cloud";
 const getMode=()=>{if(getMethod()!=="local")return document.querySelector('input[name="mode"]:checked')?.value||"both";return document.querySelector('input[name="localProfile"]:checked')?.value||"compressbase";};
-const applyMode=()=>{$("modeDesc").textContent=MODES[getMode()];$("audioFixNotice").classList.toggle("visible",getMode()==="editing-news")};
-const lockMode=b=>modeEls.forEach(r=>r.disabled=b);
+const LOCAL_OFF_MSG="Profil Local sedang nonaktif dan tidak dapat digunakan. Gunakan metode Cloud.";
+const applyMode=()=>{$("modeDesc").textContent=getMethod()==="local"?LOCAL_OFF_MSG:MODES[getMode()];$("audioFixNotice").classList.toggle("visible",getMode()==="editing-news")};
+const lockMode=b=>modeEls.forEach(r=>{if(r.name==="localProfile")return;r.disabled=b});
 modeEls.forEach(r=>r.addEventListener("change",applyMode));applyMode();
 
 /* === Cloud: set tag ©too di semua profil sebelum bisa diunduh === */
@@ -2336,6 +2347,7 @@ async function hasCloudTag(blob){
 }
 
 start.addEventListener("click",async()=>{
+  if(getMethod()==="local")return;
   if(!selected||running)return;
   running=true;start.disabled=true;lockMode(true);
   result.hidden=true;proc.hidden=false;progress(0);startTimer();
@@ -2495,6 +2507,13 @@ if(mode==="compressbase"||mode==="editing-news"||mode==="zilem"){
     if(title) title.textContent=local?engineName(eng):'Pro';
     enc.style.display=local?'none':'';
   }
+  /* Local nonaktif: tombol proses tetap mati selama metode Local dipilih */
+  const isLocal=()=>document.querySelector('input[name="method"]:checked')?.value==='local';
+  const enforceLocalOff=()=>{ if(isLocal() && !start.disabled) start.disabled=true; };
+  new MutationObserver(enforceLocalOff).observe(start,{attributes:true,attributeFilter:['disabled']});
+  methodRadios.forEach(r=>r.addEventListener('change',()=>{
+    if(isLocal()) start.disabled=true; else start.disabled=!selected;
+  }));
   methodRadios.forEach(r=>r.addEventListener('change',syncAdjnPanel));
   document.querySelectorAll('input[name="localProfile"]').forEach(r=>r.addEventListener('change',syncStageLabels));
   syncAdjnPanel();
@@ -2863,6 +2882,8 @@ async function copyText(t){let ok=false;try{await navigator.clipboard.writeText(
     "Pro menjalankan Pro Method saja, satu tahap.": "Pro runs the Pro Method only, a single stage.",
     "Max menjalankan encode video saja, satu tahap.": "Max runs video encoding only, a single stage.",
     "PRO MAX+: Profil bawaan dengan optimasi tambahan untuk hasil pemrosesan yang lebih maksimal.": "PRO MAX+: The default profile with extra optimizations for stronger processing results.",
+    "NONAKTIF": "INACTIVE",
+    "Profil Local sedang nonaktif dan tidak dapat digunakan. Gunakan metode Cloud.": "Local profiles are currently inactive and cannot be used. Please use the Cloud method.",
     "Celyn: Mengoptimalkan kualitas visual video dengan hasil yang lebih jernih dan tajam.": "Celyn: Improves the video's visual quality for a clearer, sharper result.",
     "Perbaikan audio telah diterapkan. Identifikasi audio kini berjalan normal.": "Audio fix applied. Audio identification now works normally.",
 
