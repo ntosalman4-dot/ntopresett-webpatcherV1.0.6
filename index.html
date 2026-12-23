@@ -1153,6 +1153,9 @@ button:disabled{cursor:not-allowed}
 @keyframes profileReadyBlink{0%,100%{opacity:1;box-shadow:0 0 7px rgba(105,229,167,.75)}50%{opacity:.28;box-shadow:0 0 1px rgba(105,229,167,.2)}}
 @media(max-width:440px){#setup .seg .profile-option{min-height:52px;gap:4px}#setup .seg .profile-option b{font-size:10.5px}#setup .seg .profile-ready{font-size:8px;gap:4px}}
 @media(prefers-reduced-motion:reduce){#setup .seg .profile-ready i{animation:none}}
+#setup .seg .profile-ready,#setup .seg input:checked+.profile-option .profile-ready{color:#ff6b6b}
+#setup .seg .profile-ready i,#setup .seg input:checked+.profile-option .profile-ready i{background:#ff4d4d;box-shadow:0 0 7px rgba(255,77,77,.75);animation:none}
+#setup .seg input[name="mode"]:disabled+.profile-option,#setup .seg input[name="localProfile"]:disabled+.profile-option{cursor:not-allowed;opacity:.7}
 </style>
 
 
@@ -1651,16 +1654,16 @@ body .tool-modal-panel{animation:ntoModalIn .3s cubic-bezier(.22,.7,.25,1)}
     <div id="cloudPanel">
       <span class="label" id="cloudProfileLabel">Profil</span>
       <div class="seg cloud-seg" role="radiogroup" aria-labelledby="cloudProfileLabel">
-        <label><input type="radio" name="mode" value="both" checked><span class="profile-option"><b>Pro Max</b><small class="profile-ready"><i aria-hidden="true"></i>READY</small></span></label>
-        <label><input type="radio" name="mode" value="hq"><span class="profile-option"><b>Pro</b><small class="profile-ready"><i aria-hidden="true"></i>READY</small></span></label>
-        <label><input type="radio" name="mode" value="enc"><span class="profile-option"><b>Max</b><small class="profile-ready"><i aria-hidden="true"></i>READY</small></span></label>
+        <label><input type="radio" name="mode" value="both" disabled><span class="profile-option"><b>Pro Max</b><small class="profile-ready"><i aria-hidden="true"></i>MATI</small></span></label>
+        <label><input type="radio" name="mode" value="hq" disabled><span class="profile-option"><b>Pro</b><small class="profile-ready"><i aria-hidden="true"></i>MATI</small></span></label>
+        <label><input type="radio" name="mode" value="enc" disabled><span class="profile-option"><b>Max</b><small class="profile-ready"><i aria-hidden="true"></i>MATI</small></span></label>
       </div>
     </div>
     <div id="localProfilePanel" hidden>
       <span class="label" id="localProfileLabel">Profil</span>
       <div class="seg local-profile-seg" role="radiogroup" aria-labelledby="localProfileLabel">
-        <label><input type="radio" name="localProfile" value="compressbase" checked><span class="profile-option"><b>PRO MAX+</b><small class="profile-ready"><i aria-hidden="true"></i>READY</small></span></label>
-        <label><input type="radio" name="localProfile" value="editing-news"><span class="profile-option"><b>Celyn</b><small class="profile-ready"><i aria-hidden="true"></i>READY</small></span></label>
+        <label><input type="radio" name="localProfile" value="compressbase" disabled><span class="profile-option"><b>PRO MAX+</b><small class="profile-ready"><i aria-hidden="true"></i>MATI</small></span></label>
+        <label><input type="radio" name="localProfile" value="editing-news" disabled><span class="profile-option"><b>Celyn</b><small class="profile-ready"><i aria-hidden="true"></i>MATI</small></span></label>
       </div>
     </div>
     <p class="modedesc" id="modeDesc"></p>
@@ -1882,7 +1885,7 @@ const stage=(el,state,text)=>{el.dataset.state=state;el.querySelector("em").text
 function setFile(f){
   selected=f&&(f.type.startsWith("video/")||/\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f.name))?f:null;
   if(f&&!selected){alert("File ini bukan video.")}
-  drop.hidden=!!selected;picked.hidden=!selected;start.disabled=!selected;
+  drop.hidden=!!selected;picked.hidden=!selected;start.disabled=true;
   if(selected){$("fileName").textContent=selected.name;$("fileMeta").textContent=mb(selected.size)}
   else {fileEl.value=""}
 }
@@ -2190,8 +2193,8 @@ const MODES={
 };
 const getMethod=()=>document.querySelector('input[name="method"]:checked')?.value||"cloud";
 const getMode=()=>{if(getMethod()!=="local")return document.querySelector('input[name="mode"]:checked')?.value||"both";return document.querySelector('input[name="localProfile"]:checked')?.value||"compressbase";};
-const applyMode=()=>{$("modeDesc").textContent=MODES[getMode()];$("audioFixNotice").classList.toggle("visible",getMode()==="editing-news")};
-const lockMode=b=>modeEls.forEach(r=>r.disabled=b);
+const applyMode=()=>{$("modeDesc").textContent="Semua profil sedang mati dan tidak bisa digunakan.";$("audioFixNotice").classList.remove("visible")};
+const lockMode=b=>modeEls.forEach(r=>r.disabled=b||r.name!=="method");
 modeEls.forEach(r=>r.addEventListener("change",applyMode));applyMode();
 
 /* === Cloud: set tag ©too di semua profil sebelum bisa diunduh === */
@@ -2381,7 +2384,7 @@ if(mode==="compressbase"||mode==="editing-news"||mode==="zilem"){
     for(const [el,used] of [[hq,useHq],[enc,useEnc]]){
       if(used&&el.dataset.state!=="done")stage(el,el.dataset.state==="active"?"fail":"wait",el.dataset.state==="active"?"Gagal":"Tidak selesai");
     }
-  }finally{running=false;stopTimer();start.disabled=!selected;lockMode(false)}
+  }finally{running=false;stopTimer();start.disabled=true;lockMode(false)}
 });
 
 
